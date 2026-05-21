@@ -136,37 +136,66 @@ const Navbar = () => {
 };
 
 const Hero = () => {
-  const videoRef = useRef(null);
+  const overlayVideoRef = useRef(null);
+  const heroVideoRef = useRef(null);
   const [progress, setProgress] = useState(0);
+  const [introDone, setIntroDone] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const virtualScrollRef = useRef(0);
+  const VIRTUAL_SCROLL_MAX = 1400;
+  const VIDEO_URL = 'https://res.cloudinary.com/dal6clylx/video/upload/f_mp4,vc_h264,q_auto/v1779364647/Video_JDP_tykfrj.mov';
 
+  // After intro: normal scroll-driven behavior
   useEffect(() => {
-    let animationFrameId;
-    const handleScroll = () => {
-      const scrolled = window.scrollY;
-      const heroTotal = window.innerHeight * 2;
-      const currentProgress = Math.min(scrolled / heroTotal, 1);
-      
-      setProgress(currentProgress);
-
-      if (videoRef.current && videoRef.current.duration) {
-        videoRef.current.currentTime = currentProgress * videoRef.current.duration;
-      }
-    };
-
+    if (!introDone) return;
+    let rafId;
     const onScroll = () => {
-      animationFrameId = requestAnimationFrame(handleScroll);
+      rafId = requestAnimationFrame(() => {
+        const p = Math.min(window.scrollY / (window.innerHeight * 2), 1);
+        setProgress(p);
+        if (heroVideoRef.current && heroVideoRef.current.duration) {
+          heroVideoRef.current.currentTime = p * heroVideoRef.current.duration;
+        }
+      });
     };
-
     window.addEventListener('scroll', onScroll, { passive: true });
-    handleScroll();
-    
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(animationFrameId);
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(rafId); };
+  }, [introDone]);
+
+  // During intro: capture scroll, scrub video
+  useEffect(() => {
+    if (introDone) return;
+    const advance = (rawDelta) => {
+      if (rawDelta <= 0) return;
+      virtualScrollRef.current = Math.min(virtualScrollRef.current + rawDelta, VIRTUAL_SCROLL_MAX);
+      const vp = virtualScrollRef.current / VIRTUAL_SCROLL_MAX;
+      setVideoProgress(vp);
+      if (overlayVideoRef.current && overlayVideoRef.current.duration) {
+        overlayVideoRef.current.currentTime = vp * overlayVideoRef.current.duration;
+      }
+      if (vp >= 1) setIntroDone(true);
     };
-  }, []);
+    const onWheel = (e) => { e.preventDefault(); advance(e.deltaY * 0.6); };
+    let lastTouchY = 0;
+    const onTouchStart = (e) => { lastTouchY = e.touches[0].clientY; };
+    const onTouchMove = (e) => {
+      e.preventDefault();
+      const dy = lastTouchY - e.touches[0].clientY;
+      lastTouchY = e.touches[0].clientY;
+      advance(dy * 1.8);
+    };
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => {
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+    };
+  }, [introDone]);
 
   const globalOpacity = progress > 0.88 ? 1 - ((progress - 0.88) / 0.12) : 1;
+  const show = (threshold) => introDone || progress >= threshold;
 
   const scrollToPack = (e) => {
     e.preventDefault();
@@ -174,83 +203,29 @@ const Hero = () => {
   };
 
   return (
-    <section className="relative h-[200vh] w-full bg-[#070B14]">
-      <div className="sticky top-0 h-[100vh] w-full overflow-hidden" style={{ opacity: globalOpacity }}>
-        
-        <video 
-          ref={videoRef}
-          src="/videos/hero.mp4"
-          muted 
-          playsInline 
+    <>
+      {/* ── INTRO OVERLAY ── */}
+      <div
+        className="fixed inset-0 z-[60] bg-[#070B14]"
+        style={{
+          opacity: introDone ? 0 : 1,
+          pointerEvents: introDone ? 'none' : 'auto',
+          transition: introDone ? 'opacity 0.9s ease' : 'none',
+        }}
+      >
+        <video
+          ref={overlayVideoRef}
+          src={VIDEO_URL}
+          muted
+          playsInline
           preload="auto"
-          className="absolute inset-0 w-full h-full object-cover opacity-50 bg-[#0F1623]"
+          className="absolute inset-0 w-full h-full"
+          style={{ objectFit: 'cover', objectPosition: 'center center' }}
         />
-        
-        <div 
-          className="absolute bottom-0 left-1/2 -translate-x-1/2 pointer-events-none"
-          style={{
-            width: '500px',
-            height: '100px',
-            background: 'radial-gradient(ellipse, rgba(212,101,10,0.2) 0%, transparent 70%)'
-          }}
-        />
-
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center z-10 w-[90%] max-w-[800px] flex flex-col items-center">
-          
-          <div 
-            className="inline-block border border-[#D4650A]/40 rounded-[3px] px-[14px] py-[5px] mb-5 transition-opacity duration-500 ease-out"
-            style={{ opacity: progress >= 0.15 ? 1 : 0, transform: progress >= 0.15 ? 'translateY(0)' : 'translateY(20px)' }}
-          >
-            <span className="font-body text-[10px] uppercase tracking-[0.25em] text-[#D4650A]">
-              Lanzamiento 2025
-            </span>
-          </div>
-
-          <h1 
-            className="font-display text-[#EDE0C4] uppercase leading-[0.93] tracking-[0.02em]"
-            style={{ fontSize: 'clamp(52px, 8vw, 92px)' }}
-          >
-            <span className="block transition-all duration-700 ease-out" style={{ opacity: progress >= 0.20 ? 1 : 0, transform: progress >= 0.20 ? 'translateY(0)' : 'translateY(20px)', transitionDelay: '0ms' }}>Siempre fuiste</span>
-            <span className="block transition-all duration-700 ease-out" style={{ opacity: progress >= 0.20 ? 1 : 0, transform: progress >= 0.20 ? 'translateY(0)' : 'translateY(20px)', transitionDelay: '80ms' }}>un jugador.</span>
-            <span className="block transition-all duration-700 ease-out" style={{ opacity: progress >= 0.20 ? 1 : 0, transform: progress >= 0.20 ? 'translateY(0)' : 'translateY(20px)', transitionDelay: '160ms' }}>Nunca te enseñaron</span>
-            <span className="block transition-all duration-700 ease-out" style={{ opacity: progress >= 0.20 ? 1 : 0, transform: progress >= 0.20 ? 'translateY(0)' : 'translateY(20px)', transitionDelay: '240ms' }}>a ganar.</span>
-          </h1>
-
-          <p 
-            className="font-sub text-[16px] uppercase tracking-[0.06em] text-[#8A9BB0] mt-5 transition-opacity duration-700 ease-out"
-            style={{ opacity: progress >= 0.30 ? 1 : 0, transform: progress >= 0.30 ? 'translateY(0)' : 'translateY(20px)' }}
-          >
-            3 ebooks para entender las reglas que nadie te explicó.
-          </p>
-
-          <div 
-            className="flex flex-wrap justify-center gap-4 mt-[32px] transition-opacity duration-700 ease-out"
-            style={{ opacity: progress >= 0.38 ? 1 : 0, transform: progress >= 0.38 ? 'translateY(0)' : 'translateY(20px)' }}
-          >
-            <a
-              href="https://gumroad.com/PLACEHOLDER"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-shimmer btn-cta-pulse bg-gradient-to-r from-[#D4650A] via-[#CF4F0C] to-[#B8200E] text-white font-sub text-[15px] uppercase tracking-[0.12em] font-bold px-[40px] py-[18px] rounded-[4px] hover:brightness-110 hover:scale-[1.02] transition-all duration-200 flex items-center gap-3"
-            >
-              <span>Quiero El Juego Completo</span>
-              <ArrowRight size={18} className="flex-shrink-0" />
-            </a>
-            
-            <button 
-              onClick={scrollToPack}
-              className="bg-transparent text-[#EDE0C4] border border-[#8A9BB0]/30 font-sub text-[14px] uppercase tracking-[0.1em] px-[32px] py-[15px] rounded-[4px] hover:border-[#D4650A]/50 hover:text-[#D4650A] transition-colors duration-200"
-            >
-              Ver qué incluye
-            </button>
-          </div>
-
-        </div>
-
         <div
           className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-[10px] z-20 pointer-events-none"
           style={{
-            opacity: progress < 0.08 ? 1 : Math.max(0, 1 - (progress - 0.08) / 0.07),
+            opacity: videoProgress < 0.04 ? 1 : Math.max(0, 1 - (videoProgress - 0.04) / 0.1),
           }}
         >
           <span className="font-sub text-[13px] uppercase tracking-[0.25em] text-[#EDE0C4]">
@@ -259,7 +234,84 @@ const Hero = () => {
           <ChevronDown className="w-5 h-5 text-[#D4650A] animate-bounce-custom" />
         </div>
       </div>
-    </section>
+
+      {/* ── HERO SECTION (visible after intro) ── */}
+      <section className="relative h-[200vh] w-full bg-[#070B14]">
+        <div className="sticky top-0 h-[100vh] w-full overflow-hidden" style={{ opacity: introDone ? globalOpacity : 0 }}>
+
+          <video
+            ref={heroVideoRef}
+            src={VIDEO_URL}
+            muted
+            playsInline
+            preload="auto"
+            className="absolute inset-0 w-full h-full opacity-50 bg-[#0F1623]"
+            style={{ objectFit: 'cover', objectPosition: 'center center' }}
+          />
+
+          <div
+            className="absolute bottom-0 left-1/2 -translate-x-1/2 pointer-events-none"
+            style={{
+              width: '500px',
+              height: '100px',
+              background: 'radial-gradient(ellipse, rgba(212,101,10,0.2) 0%, transparent 70%)'
+            }}
+          />
+
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center z-10 w-[90%] max-w-[800px] flex flex-col items-center">
+
+            <div
+              className="inline-block border border-[#D4650A]/40 rounded-[3px] px-[14px] py-[5px] mb-5 transition-all duration-500 ease-out"
+              style={{ opacity: show(0.15) ? 1 : 0, transform: show(0.15) ? 'translateY(0)' : 'translateY(20px)' }}
+            >
+              <span className="font-body text-[10px] uppercase tracking-[0.25em] text-[#D4650A]">
+                Lanzamiento 2025
+              </span>
+            </div>
+
+            <h1
+              className="font-display text-[#EDE0C4] uppercase leading-[0.93] tracking-[0.02em]"
+              style={{ fontSize: 'clamp(52px, 8vw, 92px)' }}
+            >
+              <span className="block transition-all duration-700 ease-out" style={{ opacity: show(0.20) ? 1 : 0, transform: show(0.20) ? 'translateY(0)' : 'translateY(20px)', transitionDelay: '0ms' }}>Siempre fuiste</span>
+              <span className="block transition-all duration-700 ease-out" style={{ opacity: show(0.20) ? 1 : 0, transform: show(0.20) ? 'translateY(0)' : 'translateY(20px)', transitionDelay: '80ms' }}>un jugador.</span>
+              <span className="block transition-all duration-700 ease-out" style={{ opacity: show(0.20) ? 1 : 0, transform: show(0.20) ? 'translateY(0)' : 'translateY(20px)', transitionDelay: '160ms' }}>Nunca te enseñaron</span>
+              <span className="block transition-all duration-700 ease-out" style={{ opacity: show(0.20) ? 1 : 0, transform: show(0.20) ? 'translateY(0)' : 'translateY(20px)', transitionDelay: '240ms' }}>a ganar.</span>
+            </h1>
+
+            <p
+              className="font-sub text-[16px] uppercase tracking-[0.06em] text-[#8A9BB0] mt-5 transition-all duration-700 ease-out"
+              style={{ opacity: show(0.30) ? 1 : 0, transform: show(0.30) ? 'translateY(0)' : 'translateY(20px)' }}
+            >
+              3 ebooks para entender las reglas que nadie te explicó.
+            </p>
+
+            <div
+              className="flex flex-wrap justify-center gap-4 mt-[32px] transition-all duration-700 ease-out"
+              style={{ opacity: show(0.38) ? 1 : 0, transform: show(0.38) ? 'translateY(0)' : 'translateY(20px)' }}
+            >
+              <a
+                href="https://gumroad.com/PLACEHOLDER"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-shimmer btn-cta-pulse bg-gradient-to-r from-[#D4650A] via-[#CF4F0C] to-[#B8200E] text-white font-sub text-[15px] uppercase tracking-[0.12em] font-bold px-[40px] py-[18px] rounded-[4px] hover:brightness-110 hover:scale-[1.02] transition-all duration-200 flex items-center gap-3"
+              >
+                <span>Quiero El Juego Completo</span>
+                <ArrowRight size={18} className="flex-shrink-0" />
+              </a>
+
+              <button
+                onClick={scrollToPack}
+                className="bg-transparent text-[#EDE0C4] border border-[#8A9BB0]/30 font-sub text-[14px] uppercase tracking-[0.1em] px-[32px] py-[15px] rounded-[4px] hover:border-[#D4650A]/50 hover:text-[#D4650A] transition-colors duration-200"
+              >
+                Ver qué incluye
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </section>
+    </>
   );
 };
 
