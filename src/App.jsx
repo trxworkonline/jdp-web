@@ -246,6 +246,18 @@ const Hero = () => {
           </div>
 
         </div>
+
+        <div
+          className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-[10px] z-20 pointer-events-none"
+          style={{
+            opacity: progress < 0.08 ? 1 : Math.max(0, 1 - (progress - 0.08) / 0.07),
+          }}
+        >
+          <span className="font-sub text-[13px] uppercase tracking-[0.25em] text-[#EDE0C4]">
+            Desliza para Entrar
+          </span>
+          <ChevronDown className="w-5 h-5 text-[#D4650A] animate-bounce-custom" />
+        </div>
       </div>
     </section>
   );
