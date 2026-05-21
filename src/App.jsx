@@ -141,11 +141,40 @@ const Hero = () => {
   const [progress, setProgress] = useState(0);
   const [introDone, setIntroDone] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
+  const [videoStarted, setVideoStarted] = useState(false);
   const virtualScrollRef = useRef(0);
-  const VIRTUAL_SCROLL_MAX = 1400;
-  const VIDEO_URL = 'https://res.cloudinary.com/dal6clylx/video/upload/f_mp4,vc_h264,q_auto/v1779364647/Video_JDP_tykfrj.mov';
 
-  // After intro: normal scroll-driven behavior
+  const isMobile = useRef(
+    typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
+  ).current;
+
+  const VIRTUAL_SCROLL_MAX = 1400;
+  const MOBILE_VIDEO  = 'https://res.cloudinary.com/dal6clylx/video/upload/f_mp4,vc_h264,q_auto/v1779370414/Camera_dolly_forward_chess_pieces_202605210932_fuebck.mov';
+  const DESKTOP_VIDEO = 'https://res.cloudinary.com/dal6clylx/video/upload/f_mp4,vc_h264,q_auto/v1779364647/Video_JDP_tykfrj.mov';
+  const VIDEO_URL = isMobile ? MOBILE_VIDEO : DESKTOP_VIDEO;
+
+  // Lock / unlock body scroll during intro
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    if (!introDone) {
+      html.style.overflow = 'hidden';
+      body.style.overflow = 'hidden';
+    } else {
+      html.style.overflow = '';
+      body.style.overflow = '';
+    }
+    return () => { html.style.overflow = ''; body.style.overflow = ''; };
+  }, [introDone]);
+
+  // Safety fallback: skip intro after 12s if something fails
+  useEffect(() => {
+    if (introDone) return;
+    const t = setTimeout(() => setIntroDone(true), 12000);
+    return () => clearTimeout(t);
+  }, [introDone]);
+
+  // After intro: normal scroll-driven hero
   useEffect(() => {
     if (!introDone) return;
     let rafId;
@@ -162,12 +191,33 @@ const Hero = () => {
     return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(rafId); };
   }, [introDone]);
 
-  // During intro: capture scroll, scrub video
+  // MOBILE: first touch -> autoplay video, ended -> introDone
   useEffect(() => {
-    if (introDone) return;
-    const advance = (rawDelta) => {
-      if (rawDelta <= 0) return;
-      virtualScrollRef.current = Math.min(virtualScrollRef.current + rawDelta, VIRTUAL_SCROLL_MAX);
+    if (introDone || !isMobile) return;
+
+    const startVideo = () => {
+      if (!overlayVideoRef.current) return;
+      setVideoStarted(true);
+      overlayVideoRef.current.play().catch(() => setIntroDone(true));
+    };
+
+    const blockScroll = (e) => { if (!introDone) e.preventDefault(); };
+
+    window.addEventListener('touchstart', startVideo, { once: true, passive: true });
+    window.addEventListener('touchmove', blockScroll, { passive: false });
+
+    return () => {
+      window.removeEventListener('touchstart', startVideo);
+      window.removeEventListener('touchmove', blockScroll);
+    };
+  }, [introDone, isMobile]);
+
+  // DESKTOP: virtual scroll scrubbing
+  useEffect(() => {
+    if (introDone || isMobile) return;
+    const advance = (delta) => {
+      if (delta <= 0) return;
+      virtualScrollRef.current = Math.min(virtualScrollRef.current + delta, VIRTUAL_SCROLL_MAX);
       const vp = virtualScrollRef.current / VIRTUAL_SCROLL_MAX;
       setVideoProgress(vp);
       if (overlayVideoRef.current && overlayVideoRef.current.duration) {
@@ -176,26 +226,18 @@ const Hero = () => {
       if (vp >= 1) setIntroDone(true);
     };
     const onWheel = (e) => { e.preventDefault(); advance(e.deltaY * 0.6); };
-    let lastTouchY = 0;
-    const onTouchStart = (e) => { lastTouchY = e.touches[0].clientY; };
-    const onTouchMove = (e) => {
-      e.preventDefault();
-      const dy = lastTouchY - e.touches[0].clientY;
-      lastTouchY = e.touches[0].clientY;
-      advance(dy * 1.8);
-    };
     window.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    return () => {
-      window.removeEventListener('wheel', onWheel);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-    };
-  }, [introDone]);
+    return () => window.removeEventListener('wheel', onWheel);
+  }, [introDone, isMobile]);
+
+  const handleVideoEnded = () => setIntroDone(true);
+  const handleTimeUpdate = () => {
+    const v = overlayVideoRef.current;
+    if (v && v.duration) setVideoProgress(v.currentTime / v.duration);
+  };
 
   const globalOpacity = progress > 0.88 ? 1 - ((progress - 0.88) / 0.12) : 1;
-  const show = (threshold) => introDone || progress >= threshold;
+  const show = (t) => introDone || progress >= t;
 
   const scrollToPack = (e) => {
     e.preventDefault();
@@ -219,13 +261,18 @@ const Hero = () => {
           muted
           playsInline
           preload="auto"
+          onEnded={handleVideoEnded}
+          onTimeUpdate={handleTimeUpdate}
           className="absolute inset-0 w-full h-full"
           style={{ objectFit: 'cover', objectPosition: 'center center' }}
         />
+
+        {/* Indicador inicial */}
         <div
-          className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-[10px] z-20 pointer-events-none"
+          className="absolute bottom-16 left-1/2 -translate-x-1/2 flex flex-col items-center gap-[10px] z-20 pointer-events-none"
           style={{
-            opacity: videoProgress < 0.04 ? 1 : Math.max(0, 1 - (videoProgress - 0.04) / 0.1),
+            opacity: videoStarted || videoProgress > 0.04 ? 0 : 1,
+            transition: 'opacity 0.4s ease',
           }}
         >
           <span className="font-sub text-[13px] uppercase tracking-[0.25em] text-[#EDE0C4]">
@@ -233,6 +280,16 @@ const Hero = () => {
           </span>
           <ChevronDown className="w-5 h-5 text-[#D4650A] animate-bounce-custom" />
         </div>
+
+        {/* Barra de progreso (mobile) */}
+        {videoStarted && (
+          <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/10 z-20">
+            <div
+              className="h-full bg-[#D4650A]"
+              style={{ width: `${videoProgress * 100}%`, transition: 'width 0.1s linear' }}
+            />
+          </div>
+        )}
       </div>
 
       {/* ── HERO SECTION (visible after intro) ── */}
