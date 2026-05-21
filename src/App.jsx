@@ -281,15 +281,6 @@ const Hero = () => {
           <ChevronDown className="w-5 h-5 text-[#D4650A] animate-bounce-custom" />
         </div>
 
-        {/* Barra de progreso (mobile) */}
-        {videoStarted && (
-          <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/10 z-20">
-            <div
-              className="h-full bg-[#D4650A]"
-              style={{ width: `${videoProgress * 100}%`, transition: 'width 0.1s linear' }}
-            />
-          </div>
-        )}
       </div>
 
       {/* ── HERO SECTION (visible after intro) ── */}
