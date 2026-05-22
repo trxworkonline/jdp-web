@@ -79,7 +79,7 @@ const Navbar = () => {
         {/* Derecha: CTA + hamburger */}
         <div className="flex items-center gap-3">
           <a
-            href="https://gumroad.com/PLACEHOLDER"
+            href="https://juegodelpoder.gumroad.com/l/uwcdu?wanted=true"
             target="_blank"
             rel="noopener noreferrer"
             className="btn-shimmer bg-gradient-to-r from-[#D4650A] to-[#B8200E] text-white font-sub text-[12px] uppercase tracking-[0.1em] font-semibold px-[18px] py-[9px] rounded-[4px] shadow-[0_0_18px_rgba(212,101,10,0.38)] hover:shadow-[0_0_32px_rgba(212,101,10,0.65)] hover:brightness-110 transition-all duration-200 flex items-center gap-[7px] flex-shrink-0"
@@ -339,7 +339,7 @@ const Hero = () => {
               style={{ opacity: show(0.38) ? 1 : 0, transform: show(0.38) ? 'translateY(0)' : 'translateY(20px)' }}
             >
               <a
-                href="https://gumroad.com/PLACEHOLDER"
+                href="https://juegodelpoder.gumroad.com/l/uwcdu?wanted=true"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-shimmer btn-cta-pulse bg-gradient-to-r from-[#D4650A] via-[#CF4F0C] to-[#B8200E] text-white font-sub text-[15px] uppercase tracking-[0.12em] font-bold px-[40px] py-[18px] rounded-[4px] hover:brightness-110 hover:scale-[1.02] transition-all duration-200 flex items-center gap-3"
@@ -980,7 +980,7 @@ const Pack = () => {
                 Precio de lanzamiento
               </span>
               <a
-                href="https://gumroad.com/PLACEHOLDER"
+                href="https://juegodelpoder.gumroad.com/l/uwcdu?wanted=true"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-shimmer btn-cta-pulse w-full bg-gradient-to-r from-[#D4650A] via-[#CF4F0C] to-[#B8200E] text-white font-sub text-[17px] uppercase tracking-[0.1em] font-bold p-[20px] rounded-[6px] hover:brightness-110 transition-all duration-200 flex items-center justify-center gap-3"
@@ -1297,7 +1297,7 @@ const FinalCTA = () => {
 
           <div className="mt-10 flex flex-col items-center gap-3">
             <a
-              href="https://gumroad.com/PLACEHOLDER_FINAL"
+              href="https://juegodelpoder.gumroad.com/l/uwcdu?wanted=true"
               target="_blank"
               rel="noopener noreferrer"
               className="btn-shimmer btn-cta-pulse bg-gradient-to-r from-[#D4650A] via-[#CF4F0C] to-[#B8200E] text-white font-sub text-[16px] uppercase tracking-[0.12em] font-bold px-[44px] py-[18px] rounded-[5px] hover:brightness-110 hover:scale-[1.02] transition-all duration-200 flex items-center gap-3 w-full sm:w-auto justify-center"
