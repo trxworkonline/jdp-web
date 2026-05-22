@@ -1192,19 +1192,22 @@ const FinalCTA = () => {
     { url: "https://res.cloudinary.com/dal6clylx/image/upload/v1778455795/4_rhrmon.png",  alt: "Peón",  top: "67%", right: "10px", w: 145, rot:  17, animIdx: 5, startY: -790 },
   ];
 
+  const isMobileView = typeof window !== 'undefined' && window.innerWidth < 768;
+
   const getRainStyle = ({ top, left, right, w, rot, animIdx, startY }) => {
     const start = animIdx * STAGGER_MS;
     const local = Math.max(0, Math.min(1, (elapsed - start) / FALL_MS));
     const eased = 1 - Math.pow(1 - local, 3); // ease-out cubic
     const ty = startY * (1 - eased);
+    const respW = isMobileView ? Math.round(w * 0.42) : w;
     return {
       position: 'absolute',
       top,
-      ...(left  !== undefined ? { left }  : {}),
-      ...(right !== undefined ? { right } : {}),
-      width: w,
-      transform: `translateY(${ty}px) rotate(${rot}deg) scale(${0.88 + eased * 0.12})`,
-      opacity: Math.min(eased * 2.6, 1),
+      ...(left  !== undefined ? { left:  isMobileView ? '0px'  : left  } : {}),
+      ...(right !== undefined ? { right: isMobileView ? '0px'  : right } : {}),
+      width: respW,
+      transform: `translateY(${ty}px) rotate(${isMobileView ? rot * 0.5 : rot}deg) scale(${0.88 + eased * 0.12})`,
+      opacity: Math.min(eased * (isMobileView ? 1.8 : 2.6), isMobileView ? 0.72 : 1),
       filter: 'drop-shadow(0 24px 50px rgba(0,0,0,0.88))',
       zIndex: 5,
       pointerEvents: 'none',
@@ -1242,7 +1245,7 @@ const FinalCTA = () => {
           key={`rain-l-${i}`}
           src={asset.url}
           alt={asset.alt}
-          className="hidden lg:block select-none"
+          className="block select-none"
           style={getRainStyle(asset)}
         />
       ))}
@@ -1253,7 +1256,7 @@ const FinalCTA = () => {
           key={`rain-r-${i}`}
           src={asset.url}
           alt={asset.alt}
-          className="hidden lg:block select-none"
+          className="block select-none"
           style={getRainStyle(asset)}
         />
       ))}
